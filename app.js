@@ -15,7 +15,7 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/
 const pad=n=>String(n).padStart(2,'0');
 const avui=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-const col=t=>'--tb:'+TEMES[t][1]+';--ti:'+TEMES[t][2];
+const col=t=>'--c:'+TEMES[t][1];
 const pl=(n,a,b)=>n+' '+(n===1?a:b);
 
 /* ============ ESTAT ============
@@ -66,9 +66,9 @@ function vAvui(){
   const n=D.ids.length+D.rep.length+D.extra.length+1,tot=[...D.ids,...D.extra];
   return '<div class="punts" id="punts">'+'<i></i>'.repeat(n)+'</div><div class="feed" id="feed" tabindex="0">'+
     D.ids.map(targeta).join('')+
-    D.rep.map((r,i)=>'<section class="t" data-k="q" data-i="'+i+'" data-ti="'+TEMES[BY[r.id].tema][2]+'" id="q'+i+'" style="'+col(BY[r.id].tema)+'">'+pregunta(i)+'</section>').join('')+
+    D.rep.map((r,i)=>'<section class="t" data-k="q" data-i="'+i+'" data-ti="var(--ink)" id="q'+i+'" style="'+col(BY[r.id].tema)+'">'+pregunta(i)+'</section>').join('')+
     D.extra.map(targeta).join('')+
-    '<section class="t fi" data-k="f" data-ti="#38291a" style="--tb:#efe0bf;--ti:#38291a"><div class="mig"><h2>'+(D.extra.length?'Prou per avui?':'Fins demà')+'</h2><p>'+(tot.length?'Has llegit '+pl(tot.length,'targeta','targetes')+'. Quina explicaries a algú?':'Això és tot per avui.')+'</p><ol>'+tot.slice(-5).map(id=>'<li><button onclick="mes(\''+id+'\',1)">'+esc(BY[id].tit)+'</button></li>').join('')+'</ol></div>'+
+    '<section class="t fi" data-k="f" data-ti="var(--ink)"><div class="mig"><h2>'+(D.extra.length?'Prou per avui?':'Fins demà')+'</h2><p>'+(tot.length?'Has llegit '+pl(tot.length,'targeta','targetes')+'. Quina explicaries a algú?':'Això és tot per avui.')+'</p><ol>'+tot.slice(-5).map(id=>'<li><button onclick="mes(\''+id+'\',1)">'+esc(BY[id].tit)+'</button></li>').join('')+'</ol></div>'+
     '<div class="accio" style="flex-wrap:wrap">'+(noves().filter(t=>!tot.includes(t.id)&&pref(t.tema)>0).length?'<button class="b p" onclick="cincMes()">5 més</button>':'')+'<button class="b" onclick="go(\'explora\')">Explora sense límit</button></div></section></div>';
 }
 /* Foto (o dibuix) a dalt, text a sota */
@@ -77,7 +77,7 @@ function figura(id,tema,foto,retalla){
 }
 function targeta(id,i){
   const t=BY[id],f=fitxer(id);
-  return '<section class="t" data-k="c" data-id="'+id+'" data-ti="'+(f?'#fff':TEMES[t.tema][2])+'" style="'+col(t.tema)+'">'+figura(id,t.tema,f&&urlFoto(f.n,960),f&&f.c)+'<div class="tema">'+TEMES[t.tema][0]+'</div><div class="mig"><h2>'+esc(t.tit)+'</h2><p>'+esc(t.txt)+'</p></div>'+
+  return '<section class="t" data-k="c" data-id="'+id+'" data-ti="var(--ink)" style="'+col(t.tema)+'">'+figura(id,t.tema,f&&urlFoto(f.n,960),f&&f.c)+'<div class="tema">'+TEMES[t.tema][0]+'</div><div class="mig"><h2>'+esc(t.tit)+'</h2><p>'+esc(t.txt)+'</p></div>'+
     (!i&&!Object.keys(S.c).length?'<div class="tema pista">Llisca cap amunt per passar a la següent</div>':'')+accions(t)+'</section>';
 }
 function cincMes(){const D=S.dia,n=triaNoves(PER_DIA+D.ids.length+D.extra.length).filter(x=>!D.ids.includes(x)&&!D.extra.includes(x)).slice(0,PER_DIA);if(!n.length)return;D.pos=D.ids.length+D.rep.length+D.extra.length;D.extra.push(...n);save();render();}

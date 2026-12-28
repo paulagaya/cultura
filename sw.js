@@ -1,6 +1,6 @@
 // Cultura: funcionament sense connexió. Apuja el número quan canviïs algun fitxer.
-const CACHE = 'cultura-v3';
-const FILES = ['./', './index.html', './estil.css', './app.js', './targetes.js', './imatges.js', './explora.js', './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'cultura-v4';
+const FILES = ['./', './index.html', './estil.css', './app.js', './targetes.js', './imatges.js', './explora.js', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

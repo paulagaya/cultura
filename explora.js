@@ -38,7 +38,7 @@ async function carrega(){
   e.ocupat=false;
 }
 const targetaW=x=>'<section class="t" data-k="c" data-w="'+x.pid+'" style="'+col(x.tema)+'">'+figura('',x.tema,x.img)+'<div class="tema">'+TEMES[x.tema][0]+' · Viquipèdia</div><div class="mig"><h2>'+esc(x.tit)+'</h2><p>'+esc(x.txt)+'</p></div><div class="accio"><button class="b p" onclick="mesW('+x.pid+')">Més</button><span class="esp"></span><button class="b r d-w'+x.pid+(S.w&&S.w[x.pid]?' on':'')+'" aria-label="Desa" aria-pressed="'+!!(S.w&&S.w[x.pid])+'" onclick="desaW('+x.pid+')">'+PUNT+'</button></div></section>';
-const pausa=n=>'<section class="t" style="--tb:#efe0bf;--ti:#38291a"><div class="mig"><h2>'+n+' targetes</h2><p>Bon moment per parar, o llisca si en vols més.</p></div><div class="accio"><button class="b p" onclick="go(\'avui\')">Ho deixo aquí</button></div></section>';
+const pausa=n=>'<section class="t"><div class="mig"><h2>'+n+' targetes</h2><p>Bon moment per parar, o llisca si en vols més.</p></div><div class="accio"><button class="b p" onclick="go(\'avui\')">Ho deixo aquí</button></div></section>';
 function vExplora(){return '<button class="surt" onclick="go(\'avui\')">Surt</button><div class="feed" id="exf" tabindex="0"><section class="t" id="fi-ex" style="'+col('esp')+'"><div class="mig" id="exm"></div></section></div>';}
 function iniciaExplora(){
   EX={cua:{},gastat:{},per:{},n:0,ctl:new AbortController()};const f=$('exf');
