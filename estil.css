@@ -96,3 +96,10 @@ nav svg{display:block;width:24px;height:24px;margin:0 auto 2px}nav .on{color:var
 .lliure .feed{bottom:0}.lliure .t{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 .surt{position:fixed;z-index:6;top:calc(12px + env(safe-area-inset-top));right:14px;min-height:44px;border:0;border-radius:13px;background:rgba(25,20,12,.72);color:#f8f0e0;font-weight:600;font-size:15px;padding:8px 16px}
 .surt+.feed .fig::after{display:none}
+
+/* versos */
+blockquote span{display:block;padding-left:1.1em;text-indent:-1.1em}blockquote .bl{height:.8em}
+blockquote{margin:0;font-family:ui-serif,"New York",Georgia,serif;text-wrap:pretty}
+.vers blockquote{font-size:clamp(22px,6.4vw,33px);line-height:1.38;letter-spacing:-.005em}
+.t .sig{margin-top:26px;font-size:15px;color:var(--ink2)}.sig b{display:block;color:var(--ink);font-size:17px}
+.sheet blockquote{font-size:18px;line-height:1.55;margin:0 0 18px}.sheet blockquote.tr{color:var(--ink2);font-family:inherit;font-size:16px}.sheet h3{font-size:15px;margin:0 0 6px}
