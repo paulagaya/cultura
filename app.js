@@ -15,7 +15,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const pad=n=>String(n).padStart(2,'0');
-const avui=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);};
+/* El dia comença a les 5 del matí: si llegeixes passada la mitjanit, encara és el dia d'abans */
+const HORA=5,ara=()=>new Date(Date.now()-HORA*36e5);
+const avui=()=>{const d=ara();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const col=t=>'--c:'+TEMES[t][1];
 const pl=(n,a,b)=>n+' '+(n===1?a:b);
@@ -27,6 +29,8 @@ const KEY='cultura-v1';
 const fresc=()=>({v:1,app:'cultura',c:{},f:[],p:{},dia:null});
 let S=fresc();
 try{const o=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('espurna-v1'));if(o&&(o.app==='cultura'||o.app==='espurna')){o.app='cultura';S=o;}}catch(e){}
+/* v2: el dia passa a començar a les 5, i es refà el d'avui */
+if(S.dv!==2){S.dv=2;S.dia=null;}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 const pref=k=>S.p[k]!=null?S.p[k]:TEMES[k][3];
 const llengua=l=>!S.vl||S.vl[l]!==0;
@@ -44,7 +48,7 @@ function triaNoves(n){ // temes a l'atzar segons les preferències, sense repeti
 }
 /* Un vers al dia; els diumenges, un poema sencer. Va alternant les llengües i no repeteix fins que s'acaben. */
 function triaVers(){
-  const vs=S.vs=S.vs||{},dg=new Date().getDay()===0,ult=v=>vs[v.id]||0;
+  const vs=S.vs=S.vs||{},dg=ara().getDay()===0,ult=v=>vs[v.id]||0;
   let a=VERSOS.filter(v=>llengua(v.l)&&!!v.p===dg);if(!a.length)a=VERSOS.filter(v=>llengua(v.l));if(!a.length)return null;
   const fa=l=>Math.max(0,...VERSOS.filter(v=>v.l===l).map(ult)),ls=shuffle([...new Set(a.map(v=>v.l))]).sort((x,y)=>fa(x)-fa(y));
   a=shuffle(a.filter(v=>v.l===ls[0])).sort((x,y)=>ult(x)-ult(y));return a[0].id;
@@ -58,15 +62,16 @@ function preparaDia(){
 /* ============ NAVEGACIÓ ============ */
 const IC={avui:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/><circle cx="12" cy="12" r="3"/>',
   preg:'<path d="M4 5h16v11H10l-4.500 4V16H4z"/><path d="M10 9a2 2 0 1 1 2.500 1.900c-.4.1-.5.4-.5.8M12 13.600v.1"/>',
+  exa:'<path d="M6 3.500h12v17H6zM9 8h6M9 12h6"/><path d="M9 16l1.500 1.500L14 14.500"/>',
   bib:'<path d="M5 4h3v16H5zM10.500 4h3v16h-3zM16 5l3-.7 3 15-3 .7z"/>'};
 const PUNT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4.500L6 20z"/></svg>';
 let route='avui',B={q:'',f:''},conf=false,obs=null;
-function go(r){calla();if(route==='explora'&&r!=='explora')paraExplora();route=r;conf=false;$('capa').innerHTML='';render();scrollTo(0,0);}
+function go(r){calla();if(route==='explora'&&r!=='explora')paraExplora();route=r;conf=false;if(r!=='exa')EE=null;XP=null;$('capa').innerHTML='';render();scrollTo(0,0);}
 function render(){
   if(obs){obs.disconnect();obs=null;}
-  $('nav').innerHTML=[['avui','Avui'],['preg','Pregunta'],['bib','Biblioteca']].map(([k,n])=>'<button class="'+(route===k?'on':'')+'" onclick="go(\''+k+'\')"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>'+n+'</button>').join('');
-  $('view').innerHTML={avui:vAvui,preg:vPreg,explora:vExplora,bib:vBib,ajustos:vAjustos}[route]();
-  if(route==='avui')vigila();if(route==='bib')filtra();if(route==='explora')iniciaExplora();
+  $('nav').innerHTML=[['avui','Avui'],['preg','Pregunta'],['exa','Examen'],['bib','Biblioteca']].map(([k,n])=>'<button class="'+(route===k?'on':'')+'" onclick="go(\''+k+'\')"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>'+n+'</button>').join('');
+  $('view').innerHTML={avui:vAvui,preg:vPreg,exa:vExamen,explora:vExplora,bib:vBib,ajustos:vAjustos}[route]();
+  if(route==='avui')vigila();if(route==='bib')filtra();if(route==='explora')iniciaExplora();if(route==='preg'&&$('xi')&&XB)creix($('xi'));
   $('nav').style.display=route==='explora'?'none':'flex';document.body.classList.toggle('lliure',route==='explora');
 }
 
@@ -80,8 +85,8 @@ function vAvui(){
     D.rep.map((r,i)=>'<section class="t" data-k="q" data-i="'+i+'" data-ti="var(--ink)" id="q'+i+'" style="'+col(BY[r.id].tema)+'">'+pregunta(i)+'</section>').join('')+
     (D.vers?targetaVers(D.vers):'')+
     D.extra.map(targeta).join('')+
-    '<section class="t fi" data-k="f" data-ti="var(--ink)"><div class="mig"><h2>'+(D.extra.length?'Prou per avui?':'Fins demà')+'</h2><p>'+(tot.length?'Has llegit '+pl(tot.length,'targeta','targetes')+'. Quina explicaries a algú?':'Això és tot per avui.')+'</p><ol>'+tot.slice(-5).map(id=>'<li><button onclick="mes(\''+id+'\',1)">'+esc(BY[id].tit)+'</button></li>').join('')+'</ol></div>'+
-    '<div class="accio" style="flex-wrap:wrap">'+(noves().filter(t=>!tot.includes(t.id)&&pref(t.tema)>0).length?'<button class="b p" onclick="cincMes()">5 més</button>':'')+'<button class="b" onclick="go(\'explora\')">Explora sense límit</button></div></section></div>';
+    '<section class="t fi" data-k="f" data-ti="var(--ink)"><div class="mig"><h2>'+(D.extra.length?'Prou per avui?':'Fins demà')+'</h2><p>'+(tot.length?'Has llegit '+pl(tot.length,'targeta','targetes')+'. Quina explicaries a algú?':'Això és tot per avui.')+' Les noves surten cada dia a partir de les '+HORA+' del matí.</p><ol>'+tot.slice(-5).map(id=>'<li><button onclick="mes(\''+id+'\',1)">'+esc(BY[id].tit)+'</button></li>').join('')+'</ol></div>'+
+    '<div class="accio" style="flex-wrap:wrap">'+(noves().filter(t=>!tot.includes(t.id)&&pref(t.tema)>0).length?'<button class="b p" onclick="cincMes()">5 més</button>':'')+(fonsEx().length>=4?'<button class="b" onclick="go(\'exa\')">Examina\'t</button>':'')+'<button class="b" onclick="go(\'explora\')">Explora sense límit</button></div></section></div>';
 }
 /* Foto (o dibuix) a dalt, text a sota */
 function figura(id,tema,foto,retalla){
@@ -121,7 +126,7 @@ function mes(id,tot){
   const t=BY[id];if(S.dia&&[...S.dia.ids,...(S.dia.extra||[])].includes(id))vista(id);
   $('capa').innerHTML='<div class="sheet" onclick="if(event.target===this)$(\'capa\').innerHTML=\'\'"><div role="dialog" aria-label="'+esc(t.tit)+'"><div class="tema">'+TEMES[t.tema][0]+'</div>'+(tot?figura(id,t.tema,fitxer(id)&&urlFoto(fitxer(id).n,960),fitxer(id)&&fitxer(id).c):'')+'<h2>'+esc(t.tit)+'</h2>'+(tot?'<p>'+esc(t.txt)+'</p>':'')+'<p>'+esc(t.mes)+'</p>'+
     (t.ca?'<a class="link" target="_blank" rel="noopener" href="'+esc(wiki('ca',t.ca))+'">Viquipèdia</a>':'')+'<a class="link" target="_blank" rel="noopener" href="'+esc(wiki('en',t.en))+'">'+(t.ca?'En anglès':'Viquipèdia en anglès')+'</a>'+
-    '<p style="margin:4px 0 0"><a class="link" style="margin:0" target="_blank" rel="noopener" href="'+IA+'" onclick="copiaTema(\''+id+'\')">Aprofundeix-hi amb la IA</a><span class="muted" style="display:block">El tema es copia: només l\'has d\'enganxar.</span></p>'+
+    '<p style="margin:4px 0 0"><button class="link bt" onclick="aprofT(\''+id+'\')">Pregunta\'n més</button></p>'+
     ''+(fitxer(id)?'<p class="muted" id="cred" style="margin:14px 0 0"></p>':'')+'<div class="row" style="margin-top:14px"><button class="btn pri" onclick="$(\'capa\').innerHTML=\'\'">Tanca</button>'+(tot?'<button class="btn" id="bd" onclick="desa(\''+id+'\');this.textContent=S.f.includes(\''+id+'\')?\'Treu de desades\':\'Desa\';if(route===\'bib\')filtra()">'+(S.f.includes(id)?'Treu de desades':'Desa')+'</button><button class="btn" onclick="envia(\''+id+'\',this)">Comparteix</button>':'')+'</div></div></div>';
   if(fitxer(id))credit(fitxer(id).n);
 }
@@ -138,7 +143,7 @@ const vdes=id=>(S.vf||[]).includes(id);
 const peuV=v=>'<p class="sig"><b>'+esc(v.a)+'</b>'+esc(v.o)+', '+esc(v.y)+'</p>';
 function targetaVers(id){
   const v=VB[id],pot='speechSynthesis' in window;
-  return '<section class="t vers" data-k="v" data-ti="var(--ink)" style="'+col('lle')+'"><div class="tema">'+(v.p&&new Date().getDay()===0?'El poema del diumenge':'El vers del dia')+(v.l==='ca'?'':', '+LL[v.l][1])+'</div><div class="mig"><blockquote lang="'+v.l+'">'+linies(v.v)+'</blockquote>'+peuV(v)+'</div>'+
+  return '<section class="t vers" data-k="v" data-ti="var(--ink)" style="'+col('lle')+'"><div class="tema">'+(v.p&&ara().getDay()===0?'El poema del diumenge':'El vers del dia')+(v.l==='ca'?'':', '+LL[v.l][1])+'</div><div class="mig"><blockquote lang="'+v.l+'">'+linies(v.v)+'</blockquote>'+peuV(v)+'</div>'+
     '<div class="accio"><button class="b p" onclick="mesV(\''+id+'\')">'+(v.p?'Poema sencer':v.t?'Traducció':'Més')+'</button><span class="esp"></span>'+(pot?'<button class="b r" aria-label="Escolta\'l" onclick="diu(\''+id+'\')">'+OIR+'</button>':'')+'<button class="b r" aria-label="Comparteix" onclick="enviaV(\''+id+'\',this)">'+ENV+'</button><button class="b r dv-'+id+(vdes(id)?' on':'')+'" aria-label="Desa" aria-pressed="'+vdes(id)+'" onclick="desaV(\''+id+'\')">'+PUNT+'</button></div></section>';
 }
 function mesV(id){
@@ -156,12 +161,6 @@ function diu(id,tot){ // veu del telèfon; tornar-hi a tocar l'atura
 }
 function desaV(id){S.vf=S.vf||[];const i=S.vf.indexOf(id);if(i<0){S.vf.push(id);S.vs=S.vs||{};if(!S.vs[id])S.vs[id]=avui();}else S.vf.splice(i,1);save();document.querySelectorAll('.dv-'+id).forEach(b=>{b.classList.toggle('on',i<0);b.setAttribute('aria-pressed',i<0);});}
 function enviaV(id,b){const v=VB[id];return enviaTxt(v.v+'\n\n'+v.a+', '+v.o,b);}
-
-/* ============ PREGUNTA ============
-   La IA viu en una pàgina privada de Claude: fa servir el compte de qui l'obre i cerca a internet. */
-const IA='https://claude.ai/artifact/QW6pMNPYFpxanju8ynUKtT';
-const vPreg=()=>'<div class="feed"><section class="t" style="'+col('esp')+'"><div class="mig"><h2>Pregunta el que vulguis</h2><p>Claude busca a internet, contrasta les dades i t\'ho posa en una lliçó amb cronologia, fitxes i fonts. Després li pots preguntar dubtes.</p></div><div class="accio"><a class="b p" target="_blank" rel="noopener" href="'+IA+'">Obre-ho a Claude</a></div></section></div>';
-function copiaTema(id){try{navigator.clipboard.writeText('Explica\'m més sobre això: '+BY[id].tit+'. '+BY[id].txt).catch(()=>{});}catch(e){}}
 
 /* ============ BIBLIOTECA ============ */
 const llegides=()=>T.filter(t=>S.c[t.id]);
@@ -191,6 +190,7 @@ function vAjustos(){
   return '<div class="pag"><button class="btn" style="border:0;background:none;padding-left:0" onclick="go(\'bib\')">← Biblioteca</button><div class="card"><h2>Temes</h2>'+Object.entries(TEMES).map(([k,v])=>'<div class="pr"><span>'+v[0]+'</span><div class="seg" role="group" aria-label="'+v[0]+'">'+[[3,'Sovint'],[1,'A vegades'],[0,'Mai']].map(([n,t])=>'<button class="'+(pref(k)===n?'on':'')+'" aria-pressed="'+(pref(k)===n)+'" onclick="posaPref(\''+k+'\','+n+')">'+t+'</button>').join('')+'</div></div>').join('')+'</div>'+
     '<div class="card"><h2>Versos</h2><p class="sub">Un al dia, i els diumenges un poema sencer. Tria en quines llengües els vols.</p><div class="seg" role="group" aria-label="Llengües dels versos">'+Object.entries(LL).map(([k,v])=>'<button class="'+(llengua(k)?'on':'')+'" aria-pressed="'+llengua(k)+'" onclick="posaLl(\''+k+'\')">'+v[0]+'</button>').join('')+'</div></div>'+
     '<div class="card"><h2>Targetes</h2><p class="sub" style="margin:0">'+(q?'En queden '+pl(q,'per llegir','per llegir')+', uns '+pl(Math.ceil(q/PER_DIA),'dia','dies')+'.':'Les has llegit totes.')+' Quan s\'acabin, pots demanar un altre paquet sense perdre res.</p></div>'+
+    '<div class="card"><h2>Xat</h2><p class="sub">'+(IAK.k?'La IA està activada en aquest dispositiu.':'Per respondre, el xat necessita una clau gratuïta de Google.')+'</p><button class="btn" onclick="go(\'preg\');XP=\'clau\';render()">'+(IAK.k?'Canvia la clau':'Activa la IA')+'</button></div>'+
     '<div class="card"><h2>Còpia de seguretat</h2><p class="sub">El progrés es desa només en aquest dispositiu.</p><div class="row"><button class="btn pri" onclick="copia(this)">Desa una còpia</button>'+(conf||!Object.keys(S.c).length&&!desadesW().length?'<label class="btn">Tria el fitxer<input class="sr" type="file" accept=".json,application/json,text/plain" onchange="importa(this)"></label>':'<button class="btn" onclick="conf=true;const y=scrollY;render();scrollTo(0,y)">Importa</button>')+'</div><p class="muted" id="msg" style="margin:10px 0 0">'+(conf?'Importar substitueix el progrés que tens ara.':'')+'</p></div></div>';
 }
 async function copia(b){
@@ -199,10 +199,12 @@ async function copia(b){
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();b.textContent='Desada ✓';
 }
 async function importa(i){try{const o=JSON.parse(await i.files[0].text());if(!o||!['cultura','espurna'].includes(o.app)||typeof o.c!=='object'||!Array.isArray(o.f))throw 0;
-  o.f=o.f.filter(x=>BY[x]);o.vf=Array.isArray(o.vf)?o.vf.filter(x=>VB[x]):[];if(!o.vs||typeof o.vs!=='object')o.vs={};o.app='cultura';o.p=o.p||{};if(o.w)for(const k in o.w)if(!/^\d+$/.test(k)||+k!==o.w[k].pid||!TEMES[o.w[k].tema]||(o.w[k].img&&!/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(o.w[k].img)))delete o.w[k];o.dia=null;S=o;save();go('bib');}catch(e){$('msg').textContent='Aquest fitxer no és una còpia vàlida de Cultura.';}}
+  o.f=o.f.filter(x=>BY[x]);o.vf=Array.isArray(o.vf)?o.vf.filter(x=>VB[x]):[];if(!o.vs||typeof o.vs!=='object')o.vs={};o.app='cultura';o.p=o.p||{};o.dv=2;const sid=x=>typeof x==='string'&&/^\w{1,30}$/.test(x);
+  o.x=(Array.isArray(o.x)?o.x:[]).filter(c=>c&&sid(c.id)&&Array.isArray(c.m)&&c.m.every(m=>m&&typeof m.t==='string')).map(c=>Object.assign(c,{t:String(c.t),v:+c.v||0}));o.xq=(Array.isArray(o.xq)?o.xq:[]).filter(q=>q&&sid(q.id)&&TEMES[q.tema]&&Array.isArray(q.ops)&&q.ops.length===3&&sid(q.c));o.ex=(Array.isArray(o.ex)?o.ex:[]).filter(e=>e&&e.t>0&&e.ok>=0);if(!o.er||typeof o.er!=='object')o.er={};if(o.w)for(const k in o.w)if(!/^\d+$/.test(k)||+k!==o.w[k].pid||!TEMES[o.w[k].tema]||(o.w[k].img&&!/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(o.w[k].img)))delete o.w[k];o.dia=null;S=o;XC=null;save();go('bib');}catch(e){$('msg').textContent='Aquest fitxer no és una còpia vàlida de Cultura.';}}
 
 /* ============ INICI ============ */
 render();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&route==='avui'&&S.dia&&S.dia.n!==avui()){$('capa').innerHTML='';render();}});
+const nouDia=()=>{if(document.visibilityState==='visible'&&route==='avui'&&S.dia&&S.dia.n!==avui()){$('capa').innerHTML='';render();}};
+document.addEventListener('visibilitychange',nouDia);addEventListener('pageshow',nouDia);addEventListener('focus',nouDia);setInterval(nouDia,30000);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

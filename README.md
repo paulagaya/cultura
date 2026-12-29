@@ -8,6 +8,8 @@ Cinc targetes de cultura general al dia, dues preguntes de repàs i un vers (els
 | `versos.js` | Els versos i poemes, en català, castellà, anglès i francès |
 | `imatges.js` | Quina foto de Wikimedia Commons o quin dibuix porta cada targeta |
 | `explora.js` | El mode sense límit, amb articles de la Viquipèdia |
+| `xat.js` | El xat: busca a la Viquipèdia i respon amb Gemini, amb la clau de cadascú. **La clau no va mai al GitHub** |
+| `examen.js` | Exàmens del que s'ha llegit i preguntat |
 | `app.js` | Tria del dia, repàs, biblioteca i ajustos |
 | `estil.css` | Estils |
 | `sw.js` | Funcionament sense connexió |

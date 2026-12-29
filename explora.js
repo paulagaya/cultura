@@ -54,11 +54,10 @@ let WM=null;
 function mesW(pid){
   const x=WM=trobaW(pid);if(!x)return;
   $('capa').innerHTML='<div class="sheet" onclick="if(event.target===this)$(\'capa\').innerHTML=\'\'"><div role="dialog" aria-label="'+esc(x.tit)+'"><div class="tema">'+TEMES[x.tema][0]+' · Viquipèdia</div>'+(route==='explora'?'':figura('',x.tema,x.img))+'<h2>'+esc(x.tit)+'</h2>'+(route==='explora'&&x.mes?'':'<p>'+esc(x.txt)+'</p>')+(x.mes?'<p>'+esc(x.mes)+'</p>':'')+
-    '<a class="link" target="_blank" rel="noopener" href="'+esc(wiki('ca',x.art))+'">Llegeix l\'article sencer</a><a class="link" target="_blank" rel="noopener" href="'+IA+'" onclick="copiaW()">Aprofundeix-hi amb la IA</a><p class="muted" style="margin:6px 0 0">Text de la Viquipèdia, CC BY-SA 4.0. <span id="cred"></span></p>'+
+    '<a class="link" target="_blank" rel="noopener" href="'+esc(wiki('ca',x.art))+'">Llegeix l\'article sencer</a><button class="link bt" onclick="aprofW()">Pregunta\'n més</button><p class="muted" style="margin:6px 0 0">Text de la Viquipèdia, CC BY-SA 4.0. <span id="cred"></span></p>'+
     '<div class="row" style="margin-top:14px"><button class="btn pri" onclick="$(\'capa\').innerHTML=\'\'">Tanca</button><button class="btn" onclick="desaW('+pid+');this.textContent=S.w['+pid+']?\'Treu de desades\':\'Desa\';if(route===\'bib\')filtra()">'+(S.w&&S.w[pid]?'Treu de desades':'Desa')+'</button></div></div></div>';
   if(x.nom)credit(x.nom);
 }
-function copiaW(){try{navigator.clipboard.writeText('Explica\'m més sobre: '+WM.tit).catch(()=>{});}catch(e){}}
 /* Autor i llicència de la foto, tal com els demana Wikimedia Commons */
 async function credit(nom){
   const url='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(nom.replace(/ /g,'_')),posa=t=>{const e=$('cred');if(e)e.innerHTML='Foto: '+esc(t)+' · <a target="_blank" rel="noopener" href="'+esc(url)+'">Wikimedia Commons</a>';};
